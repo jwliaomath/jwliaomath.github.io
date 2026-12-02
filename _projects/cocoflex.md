@@ -6,6 +6,7 @@ permalink: /projects/cocoflex/
 img: assets/img/publication_preview/cocoflex-workflow.png
 importance: -1
 category: research
+redirect: https://jwliaomath.github.io/cocoflex/
 ---
 
 CoCoFlex uses single-particle cryo-EM images to model continuous conformational
