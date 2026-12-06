@@ -61,7 +61,22 @@ if (/gem 'al_math',\s*:git =>/.test(gemfile)) {
   failures.push("`Gemfile` must not use git-branch pin for `al_math`; use released gem version.");
 }
 
-for (const forbiddenPath of ["_includes", "_layouts", "_sass", "_scripts", "assets/tailwind", "tailwind.config.js", "assets/webfonts"]) {
+// The personal site owns these components. Reject other copies of theme runtime files.
+const siteComponents = {
+  _includes: new Set(["beyond_research.liquid", "research_news_list.liquid", "visitor_map.liquid"]),
+  _layouts: new Set(["about.liquid", "research_profile.liquid"]),
+};
+
+for (const [directory, allowedFiles] of Object.entries(siteComponents)) {
+  if (!exists(directory)) continue;
+  for (const entry of fs.readdirSync(path.join(root, directory), { withFileTypes: true })) {
+    if (!entry.isFile() || !allowedFiles.has(entry.name)) {
+      failures.push(`Starter must not own core component path \`${directory}/${entry.name}\`; move ownership to the corresponding gem.`);
+    }
+  }
+}
+
+for (const forbiddenPath of ["_sass", "_scripts", "assets/tailwind", "tailwind.config.js", "assets/webfonts"]) {
   if (exists(forbiddenPath)) {
     failures.push(`Starter must not own core component path \`${forbiddenPath}\`; move ownership to the corresponding gem.`);
   }

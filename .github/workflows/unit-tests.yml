@@ -10,14 +10,18 @@ on:
       - "Gemfile"
       - "Gemfile.lock"
       - "_config.yml"
-      - "_data/**"
-      - "_pages/**"
-      - "_posts/**"
-      - "_projects/**"
-      - "assets/**"
+      - ".al-folio-overrides.yml"
+      - "_includes/**"
+      - "_layouts/**"
+      - "_plugins/**"
+      - "_sass/**"
+      - "_scripts/**"
+      - "assets/css/**"
+      - "assets/js/**"
       - "test/**"
       - "package.json"
       - "package-lock.json"
+      - "requirements.txt"
       - ".github/workflows/unit-tests.yml"
   pull_request:
     branches:
@@ -28,14 +32,18 @@ on:
       - "Gemfile"
       - "Gemfile.lock"
       - "_config.yml"
-      - "_data/**"
-      - "_pages/**"
-      - "_posts/**"
-      - "_projects/**"
-      - "assets/**"
+      - ".al-folio-overrides.yml"
+      - "_includes/**"
+      - "_layouts/**"
+      - "_plugins/**"
+      - "_sass/**"
+      - "_scripts/**"
+      - "assets/css/**"
+      - "assets/js/**"
       - "test/**"
       - "package.json"
       - "package-lock.json"
+      - "requirements.txt"
       - ".github/workflows/unit-tests.yml"
 
 jobs:
@@ -48,7 +56,7 @@ jobs:
       - name: Setup Ruby 💎
         uses: ruby/setup-ruby@v1
         with:
-          ruby-version: "3.3.5"
+          ruby-version: "3.3"
           bundler-cache: true
 
       - name: Setup Python 🐍
@@ -75,12 +83,14 @@ jobs:
           pip3 install --upgrade nbconvert
 
       - name: Run comments integration test 🧪
+        if: ${{ hashFiles('_posts/*giscus-comments*.md') != '' && hashFiles('_posts/*disqus-comments*.md') != '' }}
         run: bash test/integration_comments.sh
 
       - name: Run plugin toggle integration test 🔌
         run: bash test/integration_plugin_toggles.sh
 
       - name: Run distill integration test 📄
+        if: ${{ hashFiles('_posts/*-distill.md') != '' }}
         run: bash test/integration_distill.sh
 
       - name: Run bootstrap compatibility integration test 🧩

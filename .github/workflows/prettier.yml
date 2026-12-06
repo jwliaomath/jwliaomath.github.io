@@ -17,28 +17,57 @@ jobs:
     steps:
       - name: Checkout 🛎️
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - name: Identify changed files
+        id: changed
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          file_list="$RUNNER_TEMP/prettier-files"
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            git diff --name-only --diff-filter=ACMRT -z "$BASE_SHA...$HEAD_SHA" > "$file_list"
+          elif [[ "$BASE_SHA" =~ ^0+$ ]]; then
+            git ls-tree -r --name-only -z "$HEAD_SHA" > "$file_list"
+          else
+            if ! git cat-file -e "$BASE_SHA^{commit}"; then
+              git fetch --no-tags origin "$BASE_SHA"
+            fi
+            git diff --name-only --diff-filter=ACMRT -z "$BASE_SHA" "$HEAD_SHA" > "$file_list"
+          fi
+          if [[ -s "$file_list" ]]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Setup Node.js ⚙️
+        if: steps.changed.outputs.present == 'true'
         uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
       - name: Install Prettier 💾
-        run: npm install --save-dev --save-exact prettier @shopify/prettier-plugin-liquid
+        if: steps.changed.outputs.present == 'true'
+        run: npm ci
       - name: Prettier Check 🔎
         id: prettier
-        run: npx prettier . --check
-      - name: Create diff 📝
-        # https://docs.github.com/en/actions/learn-github-actions/expressions#failure
-        if: ${{ failure() }}
+        if: steps.changed.outputs.present == 'true'
         run: |
-          npx prettier . --write
-          git diff -- . ':(exclude)package-lock.json' ':(exclude)package.json' > diff.txt
-          npm install -g diff2html-cli
-          diff2html -i file -s side -F diff.html -- diff.txt
-      - name: Upload html diff ⬆️
+          mapfile -d '' -t files < "$RUNNER_TEMP/prettier-files"
+          ./node_modules/.bin/prettier --ignore-unknown --check -- "${files[@]}"
+      - name: Create diff 📝
+        if: ${{ failure() && steps.prettier.conclusion == 'failure' }}
+        run: |
+          mapfile -d '' -t files < "$RUNNER_TEMP/prettier-files"
+          ./node_modules/.bin/prettier --ignore-unknown --write -- "${files[@]}" || true
+          git diff > "$RUNNER_TEMP/prettier.diff"
+      - name: Upload formatting diff ⬆️
         id: artifact-upload
         if: ${{ failure() && steps.prettier.conclusion == 'failure' }}
         uses: actions/upload-artifact@v4
         with:
-          name: HTML Diff
-          path: diff.html
+          name: Formatting Diff
+          path: ${{ runner.temp }}/prettier.diff
           retention-days: 7
       - name: Dispatch information to repository 🗣️
         if: ${{ failure() && steps.prettier.conclusion == 'failure' && github.event_name == 'pull_request' }}

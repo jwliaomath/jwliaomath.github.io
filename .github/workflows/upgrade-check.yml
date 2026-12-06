@@ -8,11 +8,14 @@ on:
       - v1.0-dev
     paths:
       - "_config.yml"
-      - "_data/**"
-      - "_pages/**"
-      - "_posts/**"
-      - "_projects/**"
-      - "assets/**"
+      - ".al-folio-overrides.yml"
+      - "_includes/**"
+      - "_layouts/**"
+      - "_plugins/**"
+      - "_sass/**"
+      - "_scripts/**"
+      - "assets/css/**"
+      - "assets/js/**"
       - "Gemfile"
       - "Gemfile.lock"
       - "test/integration_upgrade_cli.sh"
@@ -24,11 +27,14 @@ on:
       - v1.0-dev
     paths:
       - "_config.yml"
-      - "_data/**"
-      - "_pages/**"
-      - "_posts/**"
-      - "_projects/**"
-      - "assets/**"
+      - ".al-folio-overrides.yml"
+      - "_includes/**"
+      - "_layouts/**"
+      - "_plugins/**"
+      - "_sass/**"
+      - "_scripts/**"
+      - "assets/css/**"
+      - "assets/js/**"
       - "Gemfile"
       - "Gemfile.lock"
       - "test/integration_upgrade_cli.sh"
@@ -44,7 +50,7 @@ jobs:
       - name: Setup Ruby 💎
         uses: ruby/setup-ruby@v1
         with:
-          ruby-version: "3.3.5"
+          ruby-version: "3.3"
           bundler-cache: true
 
       - name: Run upgrade audit 🧪

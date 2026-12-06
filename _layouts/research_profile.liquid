@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="{{ site.lang | default: 'en' }}" data-theme="light">
+  <head>
+    {% include metadata.liquid %}
+    <link rel="canonical" href="{{ page.url | absolute_url }}">
+    <link rel="icon" href="{{ site.icon | prepend: '/assets/img/' | relative_url }}">
+    <script src="{{ '/assets/js/research-theme.js' | relative_url }}"></script>
+    <link rel="stylesheet" href="{{ '/assets/css/academic.css' | relative_url }}">
+  </head>
+  <body>
+    <header class="site-header">
+      <nav class="wrap site-nav" aria-label="Main navigation">
+        <a href="{{ '/#research' | relative_url }}">Research</a>
+        <a
+          href="{{ '/publications/' | relative_url }}"
+          {% if page.url == '/publications/' %}
+            aria-current="page"
+          {% endif %}
+          >Publications</a
+        >
+        <a
+          href="{{ '/news/' | relative_url }}"
+          {% if page.url == '/news/' %}
+            aria-current="page"
+          {% endif %}
+          >News</a
+        >
+        <a
+          href="{{ '/talks/' | relative_url }}"
+          {% if page.url == '/talks/' %}
+            aria-current="page"
+          {% endif %}
+          >Talks &amp; Posters</a
+        >
+        <a
+          href="{{ '/cv/' | relative_url }}"
+          {% if page.url == '/cv/' %}
+            aria-current="page"
+          {% endif %}
+          >CV</a
+        >
+        {% if site.enable_darkmode %}
+          <button class="theme-toggle" type="button" aria-pressed="false" hidden>Dark mode</button>
+        {% endif %}
+      </nav>
+    </header>
+
+    <main class="wrap{% unless page.url == '/' %} post{% endunless %}{% if page.url == '/talks/' %} talks-page{% endif %}">
+      {% unless page.url == '/' %}
+        <header class="post-header">
+          <h1 class="post-title">{{ page.title | escape }}</h1>
+          {% if page.subtitle %}
+            <p class="post-description">{{ page.subtitle | escape }}</p>
+          {% endif %}
+        </header>
+      {% endunless %}
+      {{ content }}
+    </main>
+  </body>
+</html>

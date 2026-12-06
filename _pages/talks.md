@@ -1,6 +1,6 @@
 ---
-layout: page
-title: talks & posters
+layout: research_profile
+title: Talks & Posters
 permalink: /talks/
 description: Talks and poster presentations.
 nav: true

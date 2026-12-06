@@ -7,6 +7,7 @@ test("publications Abs toggle opens and closes", async ({ page }) => {
   await stabilizeVisuals(page);
 
   const absButton = page.getByRole("button", { name: "Abs" }).first();
+  test.skip((await absButton.count()) === 0, "No published entry has an abstract panel");
   await expect(absButton).toBeVisible();
 
   const panel = page.locator(".abstract.hidden").first();
@@ -33,7 +34,7 @@ test("mobile navbar can expand/collapse", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile", "mobile-only navigation behavior");
 
   await preparePage(page, "light");
-  await page.goto("/al-folio/", { waitUntil: "networkidle" });
+  await page.goto("/al-folio/projects/", { waitUntil: "networkidle" });
 
   const toggle = page.locator(".navbar-toggler").first();
   await expect(toggle).toBeVisible();
@@ -89,7 +90,7 @@ test("navbar menu stays right-aligned on desktop pages", async ({ page }, testIn
   test.skip(testInfo.project.name === "mobile", "desktop-only alignment contract");
 
   await preparePage(page, "light");
-  await page.goto("/al-folio/", { waitUntil: "networkidle" });
+  await page.goto("/al-folio/projects/", { waitUntil: "networkidle" });
   await stabilizeVisuals(page);
 
   const alignment = await page.evaluate(() => {
@@ -114,8 +115,10 @@ test("navbar search button opens modal and toggle buttons use pointer cursor", a
   test.skip(testInfo.project.name === "mobile", "navbar search/theme controls are collapsed under mobile menu");
 
   await preparePage(page, "light");
-  await page.goto("/al-folio/", { waitUntil: "networkidle" });
+  await page.goto("/al-folio/projects/", { waitUntil: "networkidle" });
   await stabilizeVisuals(page);
+
+  test.skip((await page.locator("#search-toggle").count()) === 0, "search is disabled for this site");
 
   await page.evaluate(() => {
     const ninjaKeys = document.querySelector("ninja-keys");
@@ -138,6 +141,51 @@ test("navbar search button opens modal and toggle buttons use pointer cursor", a
   const themeCursor = await page.locator("#light-toggle").evaluate((el) => window.getComputedStyle(el).cursor);
   expect(searchCursor).toBe("pointer");
   expect(themeCursor).toBe("pointer");
+});
+
+test("research pages share dark mode and publications can be filtered", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/al-folio/");
+  const nav = page.getByRole("navigation", { name: "Main navigation" });
+  await expect(page.getByRole("heading", { name: "Selected Research" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Publications", exact: true })).toHaveAttribute("href", "/al-folio/publications/");
+  await expect(nav.getByRole("link", { name: "News", exact: true })).toHaveAttribute("href", "/al-folio/news/");
+  await expect(page.locator('a[href$="/CV.pdf"]')).toHaveCount(0);
+  await nav.getByRole("button", { name: "Dark mode" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+
+  await nav.getByRole("link", { name: "CV", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.getByRole("link", { name: "Download full CV (PDF)" })).toHaveAttribute("download", "Junwen-Liao-CV.pdf");
+
+  await nav.getByRole("link", { name: "Talks & Posters" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.getByRole("heading", { level: 1, name: "Talks & Posters" })).toBeVisible();
+  await expect(page.locator("#cas-siam-student-chapter-2026")).toHaveCount(1);
+
+  await nav.getByRole("link", { name: "Publications", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(nav.getByRole("link", { name: "Publications", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(page.locator("#liao2026cocoflex .links a").filter({ hasText: /^Project$/ })).toHaveAttribute(
+    "href",
+    "https://jwliaomath.github.io/cocoflex/"
+  );
+  await expect(page.locator("#liao2026cocofold2 .links a").filter({ hasText: /^Project$/ })).toHaveAttribute(
+    "href",
+    "https://jwliaomath.github.io/CoCoFold2/"
+  );
+  const filter = page.getByRole("textbox", { name: "Filter publications" });
+  const paper = page.locator("ol.bibliography > li").filter({ hasText: "Amino-acid classification" });
+  await expect(paper).toBeVisible();
+  await filter.fill("CoCoFlex");
+  await expect(paper).toBeHidden();
+  await filter.clear();
+  await expect(paper).toBeVisible();
+
+  await nav.getByRole("link", { name: "News", exact: true }).click();
+  await expect(page).toHaveURL(/\/al-folio\/news\/$/);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.getByRole("heading", { level: 1, name: "News" })).toBeVisible();
 });
 
 test("related posts are wrapped in a valid list", async ({ page }) => {
